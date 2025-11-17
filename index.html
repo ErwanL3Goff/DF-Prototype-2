@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeu de Combat 2D</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: white;
+            font-family: 'Arial', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #ffd700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+
+        #gameContainer {
+            position: relative;
+            margin: 20px 0;
+        }
+
+        #gameCanvas {
+            border: 4px solid #ffd700;
+            border-radius: 10px;
+            background: #000;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+        }
+
+        .menu {
+            text-align: center;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid #ffd700;
+            margin: 20px 0;
+            min-width: 500px;
+        }
+
+        .menu h2 {
+            color: #ffd700;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        button {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 25px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button:hover {
+            background: linear-gradient(45deg, #ff8e8e, #ff7f50);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .back-button {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+        }
+
+        .back-button:hover {
+            background: linear-gradient(45deg, #67e6dc, #55c9b6);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .controls-info {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 4px solid #ffd700;
+        }
+
+        .controls-info h3 {
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+
+        .character-selection {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+        }
+
+        .character-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .character-card:hover {
+            border-color: #ffd700;
+            transform: scale(1.05);
+        }
+
+        .character-card.selected {
+            border-color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.2);
+        }
+
+        .character-stats {
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: #ccc;
+        }
+
+        .stage-selection {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .stage-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .stage-card:hover {
+            border: 2px solid #ffd700;
+            transform: scale(1.05);
+        }
+
+        .loading-bar {
+            width: 300px;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            margin: 20px auto;
+            overflow: hidden;
+        }
+
+        .loading-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b, #ffd700);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+
+        .player-indicator {
+            position: absolute;
+            top: 10px;
+            padding: 5px 15px;
+            background: rgba(0,0,0,0.7);
+            border-radius: 15px;
+            font-weight: bold;
+        }
+
+        .player1-indicator {
+            left: 10px;
+            border: 2px solid #ff6b6b;
+            color: #ff6b6b;
+        }
+
+        .player2-indicator {
+            right: 10px;
+            border: 2px solid #4ecdc4;
+            color: #4ecdc4;
+        }
+    </style>
+</head>
+<body>
+    <h1>⚔️ ARÈNE DE COMBAT ⚔️</h1>
+    
+    <!-- Menu Principal -->
+    <div id="mainMenu" class="menu">
+        <h2>Menu Principal</h2>
+        <div class="button-group">
+            <button onclick="showModeSelection()">🎮 Nouvelle Partie</button>
+            <button onclick="showControls()">🎯 Contrôles</button>
+        </div>
+    </div>
+    
+    <!-- Sélection du Mode -->
+    <div id="modeSelection" class="menu hidden">
+        <h2>Choisis ton Mode de Jeu</h2>
+        <div class="button-group">
+            <button onclick="startGame('1player')">👤 1 Joueur vs Ordinateur</button>
+            <button onclick="startGame('2players')">👥 2 Joueurs</button>
+            <button onclick="showMainMenu()" class="back-button">🔙 Retour</button>
+        </div>
+    </div>
+    
+    <!-- Sélection des Personnages -->
+    <div id="characterSelection" class="menu hidden">
+        <h2>Choisis tes Combattants</h2>
+        <div class="character-selection">
+            <div class="character-card" onclick="selectCharacter('ike', this)">
+                <h3>⚔️ Ike</h3>
+                <div class="character-stats">
+                    <p>❤️ PV: 50</p>
+                    <p>🎯 Dégâts: 4</p>
+                    <p>💨 Vitesse: 5</p>
+                    <p>🚀 Spécial: Rocket</p>
+                </div>
+            </div>
+            <div class="character-card" onclick="selectCharacter('jane', this)">
+                <h3>🌪️ Jane</h3>
+                <div class="character-stats">
+                    <p>❤️ PV: 40</p>
+                    <p>🎯 Dégâts: 3</p>
+                    <p>💨 Vitesse: 6</p>
+                    <p>🐦 Spécial: MilleOiseaux</p>
+                </div>
+            </div>
+        </div>
+        <div id="player2Selection" class="hidden">
+            <h3>Joueur 2</h3>
+            <div class="character-selection">
+                <div class="character-card" onclick="selectCharacter2('ike', this)">
+                    <h3>⚔️ Ike</h3>
+                </div>
+                <div class="character-card" onclick="selectCharacter2('jane', this)">
+                    <h3>🌪️ Jane</h3>
+                </div>
+            </div>
+        </div>
+        <div class="button-group">
+            <button onclick="showStageSelection()">✅ Suivant</button>
+            <button onclick="showModeSelection()" class="back-button">🔙 Retour</button>
+        </div>
+    </div>
+    
+    <!-- Sélection du Niveau -->
+    <div id="stageSelection" class="menu hidden">
+        <h2>Choisis ton Arène</h2>
+        <div class="stage-selection">
+            <div class="stage-card" onclick="selectStage('forest')">
+                <h3>🌳 Forêt Mystique</h3>
+                <p>Un ancien bois rempli de magie</p>
+            </div>
+            <div class="stage-card" onclick="selectStage('arena')">
+                <h3>🏟️ Arène Royale</h3>
+                <p>Le lieu des plus grands combats</p>
+            </div>
+            <div class="stage-card" onclick="selectStage('dojo')">
+                <h3>🎋 Dojo Traditionnel</h3>
+                <p>L'endroit parfait pour s'entraîner</p>
+            </div>
+            <div class="stage-card" onclick="selectStage('volcano')">
+                <h3>🌋 Volcan Enflammé</h3>
+                <p>Un combat au bord du précipice</p>
+            </div>
+        </div>
+        <div class="button-group">
+            <button onclick="startFight()">⚔️ COMMENCER LE COMBAT !</button>
+            <button onclick="showCharacterSelection()" class="back-button">🔙 Retour</button>
+        </div>
+    </div>
+
+    <!-- Écran de Contrôles -->
+    <div id="controlsScreen" class="menu hidden">
+        <h2>🎯 Contrôles du Jeu</h2>
+        <div class="controls-info">
+            <h3>Joueur 1 (Rouge)</h3>
+            <p>🔄 <strong>Q</strong> - Déplacement gauche</p>
+            <p>🔄 <strong>D</strong> - Déplacement droite</p>
+            <p>🔄 <strong>Z</strong> - Sauter</p>
+            <p>⚔️ <strong>M</strong> - Attaquer</p>
+            <p>🛡️ <strong>A</strong> - Garde</p>
+        </div>
+        <div class="controls-info">
+            <h3>Joueur 2 (Bleu)</h3>
+            <p>🔄 <strong>Flèche Gauche</strong> - Déplacement gauche</p>
+            <p>🔄 <strong>Flèche Droite</strong> - Déplacement droite</p>
+            <p>🔄 <strong>Flèche Haut</strong> - Sauter</p>
+            <p>⚔️ <strong>3</strong> - Attaquer</p>
+            <p>🛡️ <strong>1</strong> - Garde</p>
+        </div>
+        <button onclick="showMainMenu()" class="back-button">🔙 Retour au Menu</button>
+    </div>
+    
+    <!-- Container du Jeu -->
+    <div id="gameContainer" class="hidden">
+        <div class="player-indicator player1-indicator">Joueur 1</div>
+        <div class="player-indicator player2-indicator">Joueur 2</div>
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+        <div class="controls-info">
+            <p><strong>🎯 Objectif :</strong> Remporte 2 rounds pour gagner la partie !</p>
+            <p><strong>💡 Astuce :</strong> Utilise la garde (A/1) pour bloquer les attaques !</p>
+        </div>
+        <button onclick="returnToMainMenu()">🏠 Menu Principal</button>
+    </div>
+
+    <script src="game.js"></script>
+    
+    <script>
+        let game;
+        let selectedMode = '';
+        let selectedCharacters = { player1: '', player2: '' };
+        let selectedStage = '';
+        
+        function showMainMenu() {
+            hideAll();
+            document.getElementById('mainMenu').classList.remove('hidden');
+        }
+        
+        function showModeSelection() {
+            hideAll();
+            document.getElementById('modeSelection').classList.remove('hidden');
+        }
+        
+        function showControls() {
+            hideAll();
+            document.getElementById('controlsScreen').classList.remove('hidden');
+        }
+        
+        function showCharacterSelection() {
+            hideAll();
+            document.getElementById('characterSelection').classList.remove('hidden');
+            if (selectedMode === '2players') {
+                document.getElementById('player2Selection').classList.remove('hidden');
+            }
+            
+            // Réinitialiser les sélections
+            document.querySelectorAll('.character-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            selectedCharacters = { player1: '', player2: '' };
+        }
+        
+        function showStageSelection() {
+            if (!selectedCharacters.player1) {
+                alert('Veuillez sélectionner un personnage pour le Joueur 1');
+                return;
+            }
+            if (selectedMode === '2players' && !selectedCharacters.player2) {
+                alert('Veuillez sélectionner un personnage pour le Joueur 2');
+                return;
+            }
+            
+            hideAll();
+            document.getElementById('stageSelection').classList.remove('hidden');
+        }
+        
+        function hideAll() {
+            document.querySelectorAll('.menu, #gameContainer').forEach(el => {
+                el.classList.add('hidden');
+            });
+        }
+        
+        function startGame(mode) {
+            selectedMode = mode;
+            showCharacterSelection();
+        }
+        
+        function selectCharacter(character, element) {
+            selectedCharacters.player1 = character;
+            document.querySelectorAll('#characterSelection .character-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            element.classList.add('selected');
+            
+            // Si mode 1 joueur, sélectionner automatiquement l'autre personnage pour l'IA
+            if (selectedMode === '1player') {
+                selectedCharacters.player2 = character === 'ike' ? 'jane' : 'ike';
+            }
+        }
+        
+        function selectCharacter2(character, element) {
+            selectedCharacters.player2 = character;
+            document.querySelectorAll('#player2Selection .character-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            element.classList.add('selected');
+        }
+        
+        function selectStage(stage) {
+            selectedStage = stage;
+            document.querySelectorAll('.stage-card').forEach(card => {
+                card.style.borderColor = '';
+            });
+            event.currentTarget.style.borderColor = '#ffd700';
+        }
+        
+        function startFight() {
+            if (!selectedStage) {
+                alert('Veuillez sélectionner une arène');
+                return;
+            }
+            
+            hideAll();
+            document.getElementById('gameContainer').classList.remove('hidden');
+            
+            // Démarrer le jeu
+            game = new FightingGame(selectedMode, selectedCharacters, selectedStage);
+        }
+        
+        function returnToMainMenu() {
+            if (game) {
+                game.stopGame();
+            }
+            hideAll();
+            document.getElementById('mainMenu').classList.remove('hidden');
+            // Réinitialiser les sélections
+            selectedCharacters = { player1: '', player2: '' };
+            selectedMode = '';
+            selectedStage = '';
+        }
+        
+        // Afficher le menu principal au chargement
+        showMainMenu();
+    </script>
+</body>
+</html>
